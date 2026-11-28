@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de Notas — IF Goiano</title>
+<style>
+:root{
+  --verde:#2f9e41; --verde-esc:#1f7a33; --vermelho:#cd191e; --ambar:#a8650a;
+  --bg:#f2f6f2; --card:#ffffff; --txt:#1b2a1e; --muted:#566659; --borda:#d3ddd4; --campo:#ffffff;
+  --ok-bg:#e4f5e7; --rec-bg:#fff3d9; --no-bg:#fde6e6; --neutro-bg:#eef2ee;
+}
+:root[data-tema="escuro"]{
+  --bg:#0f1611; --card:#18211b; --txt:#e8f0e9; --muted:#9fb0a3; --borda:#2b3a2f; --campo:#0f1611;
+  --ambar:#e0a43a; --verde:#4cc063; --vermelho:#ff6b6b;
+  --ok-bg:#16301c; --rec-bg:#35290f; --no-bg:#3a1819; --neutro-bg:#1d2820;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.45}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header{background:var(--verde-esc);color:#fff;border-bottom:6px solid var(--vermelho)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:18px;padding-bottom:16px}
+h1{font-size:1.35rem;margin:0}
+header p{margin:2px 0 0;font-size:.9rem;opacity:.92}
+h2{font-size:1.05rem;margin:0 0 4px}
+main{padding-top:18px;padding-bottom:30px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--borda);border-radius:12px;padding:16px}
+.dica{margin:0 0 12px;color:var(--muted);font-size:.88rem}
+.grade{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:560px){.grade{grid-template-columns:repeat(3,1fr)}}
+.etapa{border:1px solid var(--borda);border-radius:10px;padding:10px}
+.etapa h3{margin:0 0 8px;font-size:.95rem;color:var(--verde-esc)}
+:root[data-tema="escuro"] .etapa h3{color:var(--verde)}
+label{display:block;font-size:.8rem;color:var(--muted);margin:6px 0 3px}
+input{width:100%;padding:9px 10px;font-size:1rem;border:1px solid var(--borda);border-radius:8px;background:var(--campo);color:var(--txt)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--verde);outline-offset:1px}
+input.erro{border-color:var(--vermelho)}
+.msg-erro{color:var(--vermelho);font-size:.78rem;min-height:1em;margin-top:2px}
+.efetiva{font-size:.8rem;color:var(--verde-esc);margin-top:6px;min-height:1.1em}
+:root[data-tema="escuro"] .efetiva{color:var(--verde)}
+#resultado{border-radius:12px;padding:16px;border:2px solid var(--borda);background:var(--neutro-bg)}
+#resultado.ok{background:var(--ok-bg);border-color:var(--verde)}
+#resultado.rec{background:var(--rec-bg);border-color:var(--ambar)}
+#resultado.no{background:var(--no-bg);border-color:var(--vermelho)}
+#resultado .titulo{font-size:1.2rem;font-weight:700;margin:0 0 6px}
+#resultado p{margin:4px 0}
+#resultado .aviso{color:var(--vermelho);font-weight:600}
+.num{font-weight:700}
+.botoes{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border-radius:8px;padding:9px 16px;border:1px solid transparent}
+.limpar{background:var(--vermelho);color:#fff}
+.tema{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);padding:7px 12px;font-size:.85rem}
+footer.card{font-size:.85rem;color:var(--muted)}
+footer ul{margin:6px 0 0;padding-left:18px}
+.campo-unico{max-width:260px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Calculadora de Notas e Recuperação</h1>
+      <p>IF Goiano · Técnico em Desenvolvimento de Sistemas</p>
+    </div>
+    <button id="tema" class="tema" type="button" aria-label="Alternar modo escuro">🌙 Modo escuro</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <noscript>
+    <section class="card" style="border:2px solid var(--vermelho)">
+      <strong>JavaScript desligado.</strong> Esta calculadora precisa de JavaScript para funcionar. Abra esta página no Safari ou no Chrome (pelo link do site), e não na pré-visualização de arquivo do WhatsApp ou do app Arquivos.
+    </section>
+  </noscript>
+  <section class="card">
+    <h2>Notas das etapas</h2>
+    <p class="dica">Preencha as notas que você já tem (N1, N2, N3 do boletim) e deixe em branco as etapas que ainda não aconteceram. Use vírgula ou ponto (ex.: 7,5 ou 6,63).</p>
+    <div id="grade" class="grade"></div>
+    <div class="campo-unico" style="margin-top:12px">
+      <label for="freq">Frequência geral, em % (opcional)</label>
+      <input id="freq" inputmode="decimal" autocomplete="off" placeholder="ex.: 83,68">
+      <div class="msg-erro" id="e-freq"></div>
+    </div>
+  </section>
+
+  <section id="resultado" aria-live="polite"></section>
+
+  <section id="blocoFinal" class="card" hidden>
+    <h2>Simular a avaliação final</h2>
+    <p class="dica">Digite a nota que você tirou (ou pretende tirar) na avaliação final para ver a média final.</p>
+    <div class="campo-unico">
+      <label for="naf">Nota da avaliação final (NAF)</label>
+      <input id="naf" inputmode="decimal" autocomplete="off" placeholder="0 a 10">
+      <div class="msg-erro" id="e-naf"></div>
+    </div>
+  </section>
+
+  <div class="botoes">
+    <button id="limpar" class="limpar" type="button">Limpar tudo</button>
+  </div>
+
+  <footer class="card">
+    <strong>Regras usadas</strong> (Regulamento dos Cursos Técnicos do IF Goiano, Res. CONSUP nº 295/2024)
+    <ul>
+      <li>Aprovação: média da disciplina (MD) igual ou superior a <b>6,0</b> e frequência mínima de <b>75%</b>. Nos cursos integrados, os 75% são sobre o total de aulas (a frequência geral que aparece no topo do boletim).</li>
+      <li>Recuperação paralela (NRP): a nota da etapa (MN) passa a ser o <b>maior valor</b> entre a nota original e a média entre a nota e a recuperação, então ela nunca diminui a nota. Não vale para quem faltou a alguma avaliação ou ficou com menos de 75% de frequência na disciplina naquela etapa.</li>
+      <li>Avaliação final: para MD entre <b>3,0 e 5,99</b>. Média final = (MD + NAF) ÷ 2, e aprova com 6,0 ou mais. Se a média ficar abaixo da MD, vale a MD.</li>
+      <li>A MD é a <b>média simples das 3 etapas</b>, arredondada para 2 casas, como no boletim do SUAP. O cálculo vale para uma disciplina por vez, e o resultado oficial é o do sistema acadêmico.</li>
+    </ul>
+  </footer>
+</main>
+
+<script>
+// ===== Lógica (sem DOM) =====
+const NUM_ETAPAS = 3; // N1, N2 e N3; MD = média simples das etapas (confere com o boletim do SUAP)
+
+const r2 = x => Math.round(x * 100 + 1e-9) / 100;
+const ceil2 = x => Math.ceil(x * 100 - 1e-9) / 100;
+
+function parseNota(texto){
+  const s = String(texto == null ? '' : texto).trim().replace(',', '.');
+  if (s === '') return {vazio:true};
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(s)) return {erro:'Use um número com no máximo duas casas decimais'};
+  const n = parseFloat(s);
+  if (n < 0 || n > 10) return {erro:'A nota deve estar entre 0 e 10'};
+  return {valor:n};
+}
+function parsePercentual(texto){
+  const s = String(texto == null ? '' : texto).trim().replace(',', '.');
+  if (s === '') return {vazio:true};
+  if (!/^\d{1,3}(\.\d+)?$/.test(s)) return {erro:'Digite um percentual válido'};
+  const n = parseFloat(s);
+  if (n > 100) return {erro:'O percentual deve estar entre 0 e 100'};
+  return {valor:n};
+}
+function notaEtapa(nota, rec){
+  if (rec == null) return nota;
+  return r2(Math.max(nota, (nota + rec) / 2));
+}
+function calcular({notas, recs, freq, naf}){
+  const efetivas = notas.map((n, i) => n == null ? null : notaEtapa(n, recs[i]));
+  const preenchidas = efetivas.filter(v => v !== null);
+  const k = preenchidas.length, r = NUM_ETAPAS - k;
+  const soma = preenchidas.reduce((a, b) => a + b, 0);
+  const out = {efetivas, k, r, soma, freqBaixa: freq != null && freq < 75};
+  if (k === 0) { out.estado = 'vazio'; return out; }
+  out.mediaParcial = r2(soma / k);
+  if (r > 0) {
+    out.melhorNF = r2((soma + 10 * r) / NUM_ETAPAS);
+    const falta = 6 * NUM_ETAPAS - soma;
+    out.mediaNecessaria = ceil2(falta / r);
+    if (falta <= 1e-9) out.estado = 'garantido';
+    else if (out.mediaNecessaria <= 10) out.estado = 'andamento';
+    else if (out.melhorNF >= 3) out.estado = 'so_final';
+    else out.estado = 'perdido';
+    return out;
+  }
+  out.nf = r2(soma / NUM_ETAPAS);
+  if (out.freqBaixa) { out.estado = 'reprovado_freq'; return out; }
+  if (out.nf >= 6) { out.estado = 'aprovado'; return out; }
+  if (out.nf >= 3) {
+    out.estado = 'final';
+    out.nafMin = ceil2(12 - out.nf);
+    if (naf != null) {
+      out.mf = Math.max(out.nf, r2((out.nf + naf) / 2));
+      out.aprovadoFinal = out.mf >= 6;
+    }
+    return out;
+  }
+  out.estado = 'reprovado';
+  return out;
+}
+// ===== fim da lógica =====
+
+const $ = id => document.getElementById(id);
+const CHAVE = 'calc-notas-ifgoiano-v2';
+const TEMA = 'calc-notas-ifgoiano-tema';
+
+function fmt(n){ return n.toFixed(2).replace('.', ','); }
+
+// monta as etapas
+const grade = $('grade');
+for (let i = 0; i < NUM_ETAPAS; i++) {
+  const d = document.createElement('div');
+  d.className = 'etapa';
+  d.innerHTML =
+    '<h3>' + (i + 1) + 'ª etapa (N' + (i + 1) + ')</h3>' +
+    '<label for="n' + i + '">Nota</label>' +
+    '<input id="n' + i + '" inputmode="decimal" autocomplete="off" placeholder="0 a 10">' +
+    '<div class="msg-erro" id="en' + i + '"></div>' +
+    '<label for="r' + i + '">Recuperação paralela, NRP (opcional)</label>' +
+    '<input id="r' + i + '" inputmode="decimal" autocomplete="off" placeholder="0 a 10">' +
+    '<div class="msg-erro" id="er' + i + '"></div>' +
+    '<div class="efetiva" id="ef' + i + '"></div>';
+  grade.appendChild(d);
+}
+
+function campo(idInput, idErro, parser){
+  const r = parser($(idInput).value);
+  const el = $(idInput), er = $(idErro);
+  if (r.erro) { el.classList.add('erro'); er.textContent = r.erro; }
+  else { el.classList.remove('erro'); er.textContent = ''; }
+  return r;
+}
+
+function render(){
+  let temErro = false;
+  const notas = [], recs = [];
+  for (let i = 0; i < NUM_ETAPAS; i++) {
+    const n = campo('n' + i, 'en' + i, parseNota);
+    const r = campo('r' + i, 'er' + i, parseNota);
+    if (n.erro || r.erro) temErro = true;
+    notas.push(n.valor != null ? n.valor : null);
+    // a recuperação só vale se a nota da etapa existir
+    if (r.valor != null && n.valor == null && !n.erro) {
+      $('er' + i).textContent = 'Preencha a nota da etapa primeiro';
+      $('r' + i).classList.add('erro');
+      temErro = true;
+      recs.push(null);
+    } else {
+      recs.push(r.valor != null ? r.valor : null);
+    }
+  }
+  const f = campo('freq', 'e-freq', parsePercentual);
+  const na = campo('naf', 'e-naf', parseNota);
+  if (f.erro || na.erro) temErro = true;
+
+  const box = $('resultado');
+  const bloco = $('blocoFinal');
+  box.className = '';
+  bloco.hidden = true;
+
+  if (temErro) {
+    for (let i = 0; i < NUM_ETAPAS; i++) $('ef' + i).textContent = '';
+    box.innerHTML = '<p class="titulo">Corrija os campos destacados</p><p>As notas precisam estar entre 0 e 10, com no máximo duas casas decimais.</p>';
+    return;
+  }
+
+  const r = calcular({notas, recs, freq: f.valor != null ? f.valor : null, naf: na.valor != null ? na.valor : null});
+
+  for (let i = 0; i < NUM_ETAPAS; i++) {
+    const usou = recs[i] != null && notas[i] != null && r.efetivas[i] > notas[i];
+    $('ef' + i).textContent = usou ? 'Nota da etapa após recuperação (MN): ' + fmt(r.efetivas[i]) : '';
+  }
+
+  const aviso = r.freqBaixa && r.estado !== 'reprovado_freq'
+    ? '<p class="aviso">Atenção: com frequência abaixo de 75% não há aprovação, mesmo com nota suficiente.</p>' : '';
+  let html = '', cls = '';
+  const restantes = r.r === 1 ? 'na etapa restante' : 'nas ' + r.r + ' etapas restantes';
+
+  switch (r.estado) {
+    case 'vazio':
+      html = '<p class="titulo">Preencha pelo menos uma nota</p><p>O resultado aparece aqui assim que você digitar.</p>';
+      break;
+    case 'garantido':
+      cls = 'ok';
+      html = '<p class="titulo">Aprovação garantida na nota</p><p>Com as notas atuais, a média 6,00 já está garantida, mesmo tirando 0 ' + restantes + '.</p>';
+      break;
+    case 'andamento':
+      html = '<p class="titulo">' + (r.r === 1 ? 'Falta 1 etapa' : 'Faltam ' + r.r + ' etapas') + '</p>' +
+        '<p>Média parcial: <span class="num">' + fmt(r.mediaParcial) + '</span></p>' +
+        '<p>Para fechar a média da disciplina em 6,00, você precisa de média <span class="num">' + fmt(r.mediaNecessaria) + '</span> ' + restantes + '.</p>';
+      break;
+    case 'so_final':
+      cls = 'rec';
+      html = '<p class="titulo">Aprovação direta não é mais possível</p>' +
+        '<p>Mesmo tirando 10 ' + restantes + ', a média da disciplina chegaria a no máximo <span class="num">' + fmt(r.melhorNF) + '</span>. ' +
+        'Se a média ficar entre 3,00 e 5,99, você faz a avaliação final.</p>';
+      break;
+    case 'perdido':
+      cls = 'no';
+      html = '<p class="titulo">Sem direito à avaliação final</p>' +
+        '<p>Mesmo tirando 10 ' + restantes + ', a média da disciplina chegaria a no máximo <span class="num">' + fmt(r.melhorNF) + '</span>, abaixo de 3,00.</p>';
+      break;
+    case 'aprovado':
+      cls = 'ok';
+      html = '<p class="titulo">Aprovado</p><p>Média da disciplina: <span class="num">' + fmt(r.nf) + '</span> (mínimo 6,00).</p>';
+      break;
+    case 'final':
+      cls = 'rec';
+      bloco.hidden = false;
+      html = '<p class="titulo">Avaliação final</p>' +
+        '<p>Média da disciplina: <span class="num">' + fmt(r.nf) + '</span>. Você tem direito à avaliação final.</p>' +
+        '<p>Para ser aprovado, precisa de pelo menos <span class="num">' + fmt(r.nafMin) + '</span> na avaliação final (média final = (MD + NAF) ÷ 2 ≥ 6,00).</p>';
+      if (r.mf != null) {
+        if (r.aprovadoFinal) { cls = 'ok'; html += '<p>Com essa nota, a média final é <span class="num">' + fmt(r.mf) + '</span>: <b>aprovado</b>.</p>'; }
+        else { cls = 'no'; html += '<p>Com essa nota, a média final é <span class="num">' + fmt(r.mf) + '</span>: <b>reprovado</b>.</p>'; }
+      }
+      break;
+    case 'reprovado':
+      cls = 'no';
+      html = '<p class="titulo">Reprovado por nota</p><p>Média da disciplina: <span class="num">' + fmt(r.nf) + '</span>, abaixo de 3,00, sem direito à avaliação final.</p>';
+      break;
+    case 'reprovado_freq':
+      cls = 'no';
+      html = '<p class="titulo">Reprovado por falta</p><p>Frequência abaixo de 75%. Média da disciplina: <span class="num">' + fmt(r.nf) + '</span>, mas a frequência mínima é obrigatória.</p>';
+      break;
+  }
+  box.className = cls;
+  box.innerHTML = html + aviso;
+}
+
+function salvar(){
+  try {
+    const ids = [];
+    for (let i = 0; i < NUM_ETAPAS; i++) ids.push('n' + i, 'r' + i);
+    ids.push('freq', 'naf');
+    const dados = {};
+    ids.forEach(id => dados[id] = $(id).value);
+    localStorage.setItem(CHAVE, JSON.stringify(dados));
+  } catch (e) {}
+}
+function carregar(){
+  try {
+    const dados = JSON.parse(localStorage.getItem(CHAVE) || '{}');
+    Object.keys(dados).forEach(id => { if ($(id) && typeof dados[id] === 'string') $(id).value = dados[id]; });
+  } catch (e) {}
+}
+
+document.addEventListener('input', e => {
+  if (e.target.tagName === 'INPUT') { render(); salvar(); }
+});
+$('limpar').addEventListener('click', () => {
+  document.querySelectorAll('input').forEach(i => i.value = '');
+  try { localStorage.removeItem(CHAVE); } catch (e) {}
+  render();
+  $('n0').focus();
+});
+
+// modo escuro
+function aplicarTema(t){
+  document.documentElement.setAttribute('data-tema', t);
+  $('tema').textContent = t === 'escuro' ? '☀️ Modo claro' : '🌙 Modo escuro';
+}
+let temaInicial = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
+try { temaInicial = localStorage.getItem(TEMA) || temaInicial; } catch (e) {}
+aplicarTema(temaInicial);
+$('tema').addEventListener('click', () => {
+  const novo = document.documentElement.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro';
+  aplicarTema(novo);
+  try { localStorage.setItem(TEMA, novo); } catch (e) {}
+});
+
+carregar();
+render();
+</script>
+</body>
+</html>
